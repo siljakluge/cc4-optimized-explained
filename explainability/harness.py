@@ -59,7 +59,10 @@ def red_registry() -> dict:
 # --------------------------------------------------------------------------- #
 def _load_submission():
     """Load the official heuristic Submission module by file path."""
-    path = REPO / "CybORG" / "Evaluation" / "submission_v11a" / "submission.py"
+    variant = os.environ.get("CC4_HEURISTIC_VARIANT", "v11b")
+    if variant not in ("v11a", "v11b"):
+        raise ValueError(f"CC4_HEURISTIC_VARIANT must be v11a or v11b, got {variant!r}")
+    path = REPO / "CybORG" / "Evaluation" / f"submission_{variant}" / "submission.py"
     spec = importlib.util.spec_from_file_location("_cc4_submission", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

@@ -33,13 +33,15 @@ ATTACKER_ORDER = [
     "stealth_pivot",
 ]
 BASE_DIR = Path(__file__).resolve().parent.parent  # geht von plotting/ eine Ebene hoch
-RESULTS_DIR = BASE_DIR / "Result"
+RESULTS_DIR = BASE_DIR / "Results"
 MODEL_DIRS_DEFAULT = {
-    "SimpleGNN": RESULTS_DIR / "SimpleGNN",
+    "SimpleGNN": RESULTS_DIR / "explainability_full/marl_run_02_explain_20261127_004957",
+}
+"""
     "Heuristic": RESULTS_DIR / "Heuristic",
     "RedVariants": RESULTS_DIR / "RedVariants",
     "Sleep": RESULTS_DIR / "Sleep",
-}
+"""
 
 OKABE_ITO = [
     "#0072B2",

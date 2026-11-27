@@ -25,6 +25,7 @@ from CybORG.env import CybORG
 from CybORG.Agents.Wrappers.EnterpriseMAE import EnterpriseMAE
 from CybORG.Shared.Enums import TernaryEnum
 from CybORG.Simulator.Actions import Monitor
+from CybORG.Agents.Wrappers.observed_malware import ObservedMalware
 
 from wrappers.observation_graph import ObservationGraph
 from wrappers.globals import *
@@ -115,6 +116,7 @@ class GraphWrapper(EnterpriseMAE):
         self.env = env
         self.agent_names = [f'blue_agent_{i}' for i in range(5)]
         self.ts = 0
+        self._observed_malware = {a: ObservedMalware() for a in self.agent_names}
 
         self.msg = {
             a:np.zeros(8)
@@ -129,15 +131,9 @@ class GraphWrapper(EnterpriseMAE):
         self._combine_pad_buf = None  # Lazily allocated per graph size
         self._all_msg_buf = None  # Lazily allocated per graph size
 
-    def _get_malfile(self, hostname: str) -> float:
-        state = self.env.environment_controller.state
-        if hostname not in state.hosts:
-            return 0.0
-
-        return float(any(
-            f.density >= 0.9 and not f.signed
-            for f in state.hosts[hostname].files
-        ))
+    def _get_malfile(self, hostname: str, agent_name: str) -> float:
+        """Observed malware evidence for one agent, never ground truth."""
+        return float(hostname in self._observed_malware[agent_name].positive_hosts)
 
     def action_translator(self, agent_name, a_id):
         '''
@@ -204,6 +200,7 @@ class GraphWrapper(EnterpriseMAE):
 
             # Get the raw observation dictionary for this agent
             dict_obs = self.env.environment_controller.get_last_observation(agent).data
+            self._observed_malware[agent].update(dict_obs)
             msg = dict_obs.pop('message')
             msg = np.stack(msg, axis=0)
 
@@ -235,7 +232,7 @@ class GraphWrapper(EnterpriseMAE):
 
             # Pull node features from tabular observation, and also update 
             # graph subnet connectivity edges. 
-            tab_x,phase,new_msg = self._parse_tabular(o, g) 
+            tab_x,phase,new_msg = self._parse_tabular(o, g, agent) 
             
             self.msg[agent] = new_msg
 
@@ -260,6 +257,7 @@ class GraphWrapper(EnterpriseMAE):
         Rebuild internal graph representation with parameters of new environment
         '''
         self.ts = 0
+        self._observed_malware = {a: ObservedMalware() for a in self.agent_names}
 
         obs_tab, action_mask = super().reset()
         g = ObservationGraph()
@@ -295,7 +293,7 @@ class GraphWrapper(EnterpriseMAE):
             self.graphs[agent] = g_
 
             # Get tabular features and update connectivity graph 
-            tab_x,phase,_ = self._parse_tabular(o,g_)
+            tab_x,phase,_ = self._parse_tabular(o,g_, agent)
 
             # Combine all node features together and package for agents
             x,ei,masks = g_.get_state(MY_SUBNETS[int(agent[-1])])
@@ -309,7 +307,7 @@ class GraphWrapper(EnterpriseMAE):
         return my_state, action_mask
 
 
-    def _parse_tabular(self, x, g):
+    def _parse_tabular(self, x, g, agent_name):
         '''
         Pull the per-host data out of the tabular observation. 
         Data is formatted as 
@@ -397,12 +395,12 @@ class GraphWrapper(EnterpriseMAE):
             usr_malfiles = []
             for j in range(n_usr):
                 h = f'{router_name.replace("_router", "")}_user_host_{j}'
-                usr_malfiles.append(self._get_malfile(h))
+                usr_malfiles.append(self._get_malfile(h, agent_name))
 
             srv_malfiles = []
             for j in range(n_srv):
                 h = f'{router_name.replace("_router", "")}_server_host_{j}'
-                srv_malfiles.append(self._get_malfile(h))
+                srv_malfiles.append(self._get_malfile(h, agent_name))
 
             if usr_malfiles:
                 x[start_usr_idx:start_srv_idx, 2] = torch.tensor(usr_malfiles, dtype=torch.float32)
@@ -534,14 +532,13 @@ class GraphWrapper(EnterpriseMAE):
     def malfile_obs_change(self, agent_name: str, observation) -> np.ndarray:
         """Build the standard obs then append one malfile bit per host."""
         base_obs = observation
-        state = self.env.environment_controller.state
 
         malfile_flags: list[float] = []
         for sn in self.subnets(agent_name):
             subnet_hosts = self._cached_subnet_hosts.get(sn, [])
             for h in subnet_hosts:
                 malfile_flags.append(
-                    float(self._get_malfile(h)) if h in state.hosts else 0.0
+                    float(self._get_malfile(h, agent_name))
                 )
 
         if not malfile_flags:

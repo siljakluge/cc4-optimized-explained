@@ -11,7 +11,7 @@ for directory in (REPO_ROOT, MARL_ROOT):
         sys.path.insert(0, str(directory))
 
 from marl.models.cage4 import load
-from wrappers.graph_wrapper import GraphWrapper
+from marl.wrappers.graph_wrapper import GraphWrapper
 
 
 class Submission:

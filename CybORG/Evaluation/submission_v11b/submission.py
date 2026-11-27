@@ -239,14 +239,28 @@ class HeuristicEnv(BlueFlatWrapperV2):
             agent._inner.reset()
             agent._info.clear()
             agent._last_message = None
-            try:
-                agent._inner.set_action_info(
-                    self.action_labels(agent_name),
-                    self.action_mask(agent_name),
-                    subnet_hosts,
+            # CC4_HEURISTIC_ADAPTER_LAYOUT_CHECK_v1: never swallow errors
+            # here; otherwise the heuristic may silently issue only Sleep.
+            agent._inner.set_action_info(
+                self.action_labels(agent_name),
+                self.action_mask(agent_name),
+                subnet_hosts,
+            )
+            if not agent._inner._labels or not agent._inner._subnets_in_obs:
+                raise RuntimeError(
+                    f'{agent_name}: heuristic action catalogue not initialized'
                 )
-            except Exception:
-                pass
+            expected = (
+                1 + 59 * len(agent._inner._subnets_in_obs) + 32
+                + sum(len(agent._inner._subnet_host_list[sn])
+                      for sn in agent._inner._subnets_in_obs)
+            )
+            actual = len(obs_dict[agent_name])
+            if actual != expected:
+                raise RuntimeError(
+                    f'{agent_name}: observation length {actual}, '
+                    f'expected {expected} (59 fixed slots per subnet + messages + malfiles)'
+                )
         return obs_dict, info
 
     def step(self, actions=None, messages=None, **kwargs):

@@ -17,7 +17,15 @@ except Exception:
     HAS_SCIENCEPLOTS = False
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # geht von plotting/ eine Ebene hoch
-RESULTS_DIR = BASE_DIR / "Result"
+RESULTS_DIR = BASE_DIR / "Results"
+MODEL_DIRS_DEFAULT = {
+    "SimpleGNN": RESULTS_DIR / "explainability_full/marl_run_02_explain_20261127_004957",
+}
+"""
+    "Heuristic": RESULTS_DIR / "Heuristic",
+    "RedVariants": RESULTS_DIR / "RedVariants",
+    "Sleep": RESULTS_DIR / "Sleep",
+"""
 
 # -----------------------
 # Action label + colors
@@ -583,13 +591,8 @@ def main():
     attackers = [a.strip() for a in args.attackers.split(",") if a.strip()]
 
 
-    model_dirs = {
-        "Heuristic": RESULTS_DIR / "Heuristic",
-        "SimpleGNN": RESULTS_DIR / "SimpleGNN",
-    }
-
     res = plot_action_frequencies_multiple_models(
-        model_dirs=model_dirs,
+        model_dirs=MODEL_DIRS_DEFAULT,
         out_dir=Path(args.out_dir),
         attackers=attackers,
         blue_agents=DEFAULT_BLUE_AGENTS,

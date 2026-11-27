@@ -166,10 +166,9 @@ class EnterpriseHeuristicAgentV11b:
             len(self._subnet_host_list.get(sn, []))
             for sn in self._subnets_in_obs
         )
-        base_subnet_len = sum(
-            27 + 2 * len(self._subnet_host_list.get(sn, []))
-            for sn in self._subnets_in_obs
-        )
+        # CC4_HEURISTIC_FIXED_LAYOUT_v1: BlueFlatWrapper uses 16 fixed host
+        # slots (6 server + 10 user) per subnet, even if fewer hosts exist.
+        base_subnet_len = (27 + 2 * MAX_HOSTS) * len(self._subnets_in_obs)
         expected_base_len = 1 + base_subnet_len + NUM_MSG_BITS
         has_malfile = (n_malfile_hosts > 0 and
                        len(obs) == expected_base_len + n_malfile_hosts)
@@ -188,12 +187,12 @@ class EnterpriseHeuristicAgentV11b:
         for sn in self._subnets_in_obs:
             hosts  = self._subnet_host_list.get(sn, [])
             n_hosts = len(hosts)
-            off_conn = _OFF_PROC + n_hosts
+            off_conn = _OFF_PROC + MAX_HOSTS
 
             blocked_vec      = obs[base + _OFF_BLOCKED : base + _OFF_COMMS]
             comms_policy_vec = obs[base + _OFF_COMMS   : base + _OFF_PROC]
             proc_flags       = obs[base + _OFF_PROC    : base + off_conn]
-            conn_flags       = obs[base + off_conn     : base + off_conn + n_hosts]
+            conn_flags       = obs[base + off_conn     : base + off_conn + MAX_HOSTS]
 
             if has_malfile:
                 malfile_vec = obs[malfile_cursor : malfile_cursor + n_hosts]
@@ -209,14 +208,26 @@ class EnterpriseHeuristicAgentV11b:
                 should_block[pair] = bool(comms_policy_vec[i])
 
             for hi, hostname in enumerate(hosts):
-                if conn_flags[hi]:
+                # BlueFlatWrapper._host_observation_index: servers 0..5,
+                # users 6..15.  Actual host-list order is NOT the flag index.
+                number = int(hostname.rsplit('_', 1)[-1])
+                if '_server_host_' in hostname:
+                    slot = number
+                elif '_user_host_' in hostname:
+                    slot = 6 + number
+                else:
+                    raise ValueError(f'Unexpected host in heuristic observation: {hostname}')
+                if not 0 <= slot < MAX_HOSTS:
+                    raise ValueError(f'Host index out of bounds: {hostname} -> {slot}')
+                if conn_flags[slot]:
                     conn_alerts[hostname] = True
-                if proc_flags[hi]:
+                if proc_flags[slot]:
                     proc_alerts[hostname] = True
+                # V2 malfile flags follow the real host-list order (NOT slots).
                 if has_malfile and hi < len(malfile_vec) and malfile_vec[hi]:
                     malfile_alerts[hostname] = True
 
-            base += 27 + 2 * n_hosts
+            base += 27 + 2 * MAX_HOSTS
 
         # -- Update process-flag first-seen tracker --------------------------
         for h in list(self._proc_flagged_step.keys()):
