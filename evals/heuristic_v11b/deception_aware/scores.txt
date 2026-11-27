@@ -1,0 +1,3 @@
+reward_mean: -421.95
+reward_stdev: 335.49686882279394
+deception_aware: n=100 mean=-421.95 stdev=335.49686882279394

@@ -1,0 +1,3 @@
+reward_mean: -82.57
+reward_stdev: 31.15884847653774
+stealth_pivot: n=100 mean=-82.57 stdev=31.15884847653774

@@ -1,0 +1,3 @@
+reward_mean: -126.16
+reward_stdev: 31.75465288423068
+discovery: n=100 mean=-126.16 stdev=31.75465288423068

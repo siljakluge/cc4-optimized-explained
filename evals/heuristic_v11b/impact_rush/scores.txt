@@ -1,0 +1,3 @@
+reward_mean: -3027.87
+reward_stdev: 768.7275286031606
+impact_rush: n=100 mean=-3027.87 stdev=768.7275286031606

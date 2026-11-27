@@ -1,0 +1,3 @@
+reward_mean: -93.81
+reward_stdev: 28.65246124425501
+lateral_spread: n=100 mean=-93.81 stdev=28.65246124425501

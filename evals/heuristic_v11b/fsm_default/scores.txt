@@ -1,0 +1,3 @@
+reward_mean: -4960.07
+reward_stdev: 1360.8748838875526
+fsm_default: n=100 mean=-4960.07 stdev=1360.8748838875526

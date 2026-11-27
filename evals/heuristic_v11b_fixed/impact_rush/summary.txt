@@ -1,0 +1,7 @@
+CybORG v4.0, Scenario4
+Author: EnterpriseHeuristicAgent v11b, Team: CC4-Optimized, Technique: Rule-based priority heuristic with v11b coordinated messaging and blocking.
+Average reward is: -106.9 with a standard deviation of 26.46190324281916
+Using agents {'blue_agent_0': HeuristicSubmissionAgent, 'blue_agent_1': HeuristicSubmissionAgent, 'blue_agent_2': HeuristicSubmissionAgent, 'blue_agent_3': HeuristicSubmissionAgent, 'blue_agent_4': HeuristicSubmissionAgent}
+Strategy: single
+Single profile: impact_rush
+Per-profile stats: {'impact_rush': {'n': 100, 'mean': -106.9, 'stdev': 26.46190324281916}}
